@@ -1,213 +1,157 @@
 import {
+  DataFrame,
   DataQueryRequest,
   DataQueryResponse,
   DataSourceApi,
   DataSourceInstanceSettings,
-  TimeRange,
   dateTime,
+  LoadingState,
+  MetricFindValue,
+  TestDataSourceResponse,
 } from '@grafana/data';
-
 import { z } from 'zod';
-import _ from 'lodash';
-import { getBackendSrv, getTemplateSrv, isFetchError } from '@grafana/runtime';
-import { lastValueFrom } from 'rxjs';
+import { NullifyClient, Scope } from './api/client';
+import { listOwners, listRepositories, OwnerOption, Repository } from './api/directory';
+import { queryEvents } from './api/events';
+import { queryFindings } from './api/findings';
+import { NullifyDataSourceOptions, NullifyQuery, NullifyVariableQueryType } from './types';
+import { NullifyVariableSupport } from './variables';
 
-import {
-  NullifyVariableQuery,
-  NullifyDataSourceOptions,
-  NullifyQueryOptions,
-  OwnerEntity,
-  OwnerEntityType,
-  NullifyVariableQueryType,
-} from './types';
-import { processSastSummary } from 'api/sastSummary';
-import { processSastEvents } from 'api/sastEvents';
-import { processScaSummary } from 'api/scaSummary';
-import { processScaEvents } from 'api/scaEvents';
-import { processSecretsSummary } from 'api/secretsSummary';
-import { processSecretsEvents } from 'api/secretsEvents';
-import { Organization, OrganizationSchema, Repository, RepositorySchema } from 'api/common';
+const REQUIRED_ENDPOINTS: Array<[path: string, scope: Scope]> = [
+  ['sast/findings', 'finding:list'],
+  ['sca/dependencies/findings', 'finding:list'],
+  ['secrets/credentials/findings', 'finding:list'],
+  ['sast/events', 'finding:read'],
+  ['sca/events', 'finding:read'],
+  ['secrets/events', 'finding:read'],
+];
 
-export class NullifyDataSource extends DataSourceApi<NullifyQueryOptions, NullifyDataSourceOptions> {
-  instanceUrl?: string;
-  githubOwnerId: number;
-  // apiHostUrl: string;
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function settingsError({ apiHostUrl, githubOwnerId }: NullifyDataSourceOptions): string | undefined {
+  if (!z.url({ protocol: /^https?$/ }).safeParse(apiHostUrl).success) {
+    return 'Enter the API host URL, for example https://api.YOUR_NULLIFY_ID.nullify.ai';
+  }
+
+  if (apiHostUrl?.endsWith('/')) {
+    return 'Remove the slash at the end of the API host URL.';
+  }
+
+  if (!/^[1-9]\d*$/.test(String(githubOwnerId ?? ''))) {
+    return 'Enter the numeric GitHub owner ID of your organization.';
+  }
+
+  return undefined;
+}
+
+export class NullifyDataSource extends DataSourceApi<NullifyQuery, NullifyDataSourceOptions> {
+  private readonly client: NullifyClient;
+  private readonly settings: NullifyDataSourceOptions;
 
   constructor(instanceSettings: DataSourceInstanceSettings<NullifyDataSourceOptions>) {
     super(instanceSettings);
-    this.instanceUrl = instanceSettings.url;
-    this.githubOwnerId = instanceSettings.jsonData.githubOwnerId!;
-    // this.apiHostUrl = instanceSettings.jsonData.apiHostUrl;
+    this.settings = instanceSettings.jsonData;
+    this.client = new NullifyClient(instanceSettings.url ?? '', String(instanceSettings.jsonData.githubOwnerId ?? ''));
+    this.variables = new NullifyVariableSupport(this);
   }
 
-  async metricFindQuery(query: NullifyVariableQuery, options?: any) {
-    if (query.queryType === NullifyVariableQueryType.Repository) {
-      const repos = await this.getRepositories();
-      return repos?.map((repo) => ({ text: repo.name, value: repo.id })) || [];
-    } else if (query.queryType === NullifyVariableQueryType.Owner) {
-      const ownerEntities = await this.getOwnerEntities();
-      return ownerEntities?.map((owner) => ({ text: `${owner.name} (${owner.type})`, value: owner.name })) || [];
-    } else {
-      console.error(`Cannot handle query type ${query.queryType}`, query);
-      return [];
+  filterQuery(query: NullifyQuery): boolean {
+    return Boolean(query.endpoint) && !query.hide;
+  }
+
+  async query(request: DataQueryRequest<NullifyQuery>): Promise<DataQueryResponse> {
+    const targets = request.targets.filter((target) => this.filterQuery(target));
+    const results = await Promise.allSettled(targets.map((target) => this.runQuery(target, request)));
+
+    const errors = results.flatMap((result, index) =>
+      result.status === 'rejected' ? [{ refId: targets[index].refId, message: errorMessage(result.reason) }] : []
+    );
+
+    return {
+      data: results.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : [])),
+      state: errors.length > 0 ? LoadingState.Error : LoadingState.Done,
+      errors,
+    };
+  }
+
+  private async runQuery(
+    { endpoint, refId, queryParameters = {} }: NullifyQuery,
+    { range, scopedVars }: DataQueryRequest<NullifyQuery>
+  ): Promise<DataFrame> {
+    switch (endpoint) {
+      case 'sast/summary':
+      case 'sca/summary':
+      case 'secrets/summary':
+        return queryFindings(endpoint, this.client, refId, queryParameters, scopedVars);
+      case 'sast/events':
+      case 'sca/events':
+      case 'secrets/events':
+        return queryEvents(endpoint, this.client, refId, queryParameters, range, scopedVars);
+      default:
+        throw new Error(`Unknown data type "${endpoint}". Select a data type in the query editor.`);
     }
   }
 
-  async getRepositories(): Promise<Repository[] | null> {
-    const response = await this._request('admin/repositories');
-    const AdminRepositoriesSchema = z.object({
-      repositories: z.array(RepositorySchema),
-    });
+  getRepositories(): Promise<Repository[]> {
+    return listRepositories(this.client);
+  }
 
-    let result = AdminRepositoriesSchema.safeParse(response.data);
-    if (!result.success) {
-      console.error('Error in data from admin repositories API', result.error);
-      console.log('admin repositories response:', response);
-      return null;
+  getOwners(): Promise<OwnerOption[]> {
+    return listOwners(this.client);
+  }
+
+  async listVariableValues(queryType?: NullifyVariableQueryType): Promise<MetricFindValue[]> {
+    switch (queryType) {
+      case NullifyVariableQueryType.Repository:
+        return (await this.getRepositories()).map(({ repository, repositoryId }) => ({
+          text: repository,
+          value: repositoryId,
+        }));
+      case NullifyVariableQueryType.Owner:
+        return (await this.getOwners()).map(({ label, value }) => ({ text: label, value }));
+      default:
+        return [];
     }
-    return result.data.repositories;
   }
 
-  async getOrganization(): Promise<Organization | null> {
-    const response = await this._request('admin/organization');
-    const AdminOrganizationSchema = z.object({
-      organization: OrganizationSchema,
-    });
-
-    let result = AdminOrganizationSchema.safeParse(response.data);
-    if (!result.success) {
-      console.error('Error in data from admin organization API', result.error);
-      console.log('admin organization response:', response);
-      return null;
+  /** Reads one item from every endpoint that queries use, so a success means that dashboards work. */
+  async testDatasource(): Promise<TestDataSourceResponse> {
+    const invalidSettings = settingsError(this.settings);
+    if (invalidSettings) {
+      return { status: 'error', message: invalidSettings };
     }
-    return result.data.organization;
-  }
 
-  async getOwnerEntities(): Promise<OwnerEntity[] | null> {
-    const organization = await this.getOrganization();
-    if (organization) {
-      return [
-        { name: '', type: OwnerEntityType.Empty },
-        { name: '*', type: OwnerEntityType.All },
-        ...organization.teams.map((team) => ({
-          name: `${organization.slug}/${team.slug}`,
-          type: OwnerEntityType.Team,
-        })),
-        ...organization.members.map((user) => ({ name: user.slug, type: OwnerEntityType.User })),
-      ];
+    const fromTime = dateTime().subtract(1, 'day').toISOString();
+    const checks = await Promise.allSettled(
+      REQUIRED_ENDPOINTS.map(([path, scope]) =>
+        this.client.get(
+          path,
+          scope,
+          z.looseObject({ nextToken: z.string() }),
+          scope === 'finding:read' ? { limit: 1, fromTime } : { limit: 1 }
+        )
+      )
+    );
+
+    const failures = checks.flatMap((check) => (check.status === 'rejected' ? [errorMessage(check.reason)] : []));
+    if (failures.length > 0) {
+      return { status: 'error', message: [...new Set(failures)].join('\n') };
     }
-    return null;
-  }
 
-  async query(options: DataQueryRequest<NullifyQueryOptions>): Promise<DataQueryResponse> {
-    const promises = options.targets.map(async (target) => {
-      if (target.endpoint === 'sast/summary') {
-        return processSastSummary(target, this._request.bind(this));
-      } else if (target.endpoint === 'sast/events') {
-        return processSastEvents(target, options.range, this._request.bind(this));
-      } else if (target.endpoint === 'sca/summary') {
-        return processScaSummary(target, this._request.bind(this));
-      } else if (target.endpoint === 'sca/events') {
-        return processScaEvents(target, options.range, this._request.bind(this));
-      } else if (target.endpoint === 'secrets/summary') {
-        return processSecretsSummary(target, this._request.bind(this));
-      } else if (target.endpoint === 'secrets/events') {
-        return processSecretsEvents(target, options.range, this._request.bind(this));
-      }
-      return;
-    });
-
-    return Promise.all(promises).then((data) => ({ data }));
-  }
-
-  async _request<T>(endpoint_path: string, params: Record<string, any> = {}) {
-    const response = getBackendSrv().fetch<T>({
-      url: `${this.instanceUrl}/grafana_proxy/${endpoint_path}`,
-      params: {
-        githubOwnerId: this.githubOwnerId,
-        ...params,
-      },
-      retry: 3,
-    });
-    const output = await lastValueFrom(response);
-
-    return output;
-  }
-
-  /**
-   * Checks whether we can connect to the API.
-   */
-  async testDatasource() {
-    console.log('Starting test');
-
-    let testFromDate = dateTime(new Date()).subtract(30, 'day');
-    let testToDate = dateTime(new Date());
-    let testTimeRange: TimeRange = { from: testFromDate, to: testToDate, raw: { from: testFromDate, to: testToDate } };
-
-    const promises = [
-      processSastSummary(
-        { refId: 'test', endpoint: 'sast/summary', queryParameters: {} },
-        this._request.bind(this)
-      ).catch((err) => ({ status: 'error', message: `Error in SAST Summary: ${JSON.stringify(err.message ?? err)}` })),
-      processSastEvents(
-        { refId: 'test', endpoint: 'sast/events', queryParameters: {} },
-        testTimeRange,
-        this._request.bind(this)
-      ).catch((err) => ({ status: 'error', message: `Error in SAST Events: ${JSON.stringify(err.message ?? err)}` })),
-      processScaSummary(
-        { refId: 'test', endpoint: 'sca/summary', queryParameters: {} },
-        this._request.bind(this)
-      ).catch((err) => ({ status: 'error', message: `Error in SCA Summary: ${JSON.stringify(err.message ?? err)}` })),
-      processScaEvents(
-        { refId: 'test', endpoint: 'sca/events', queryParameters: {} },
-        testTimeRange,
-        this._request.bind(this)
-      ).catch((err) => ({ status: 'error', message: `Error in SCA Events: ${JSON.stringify(err.message ?? err)}` })),
-      processSecretsSummary(
-        { refId: 'test', endpoint: 'secrets/summary', queryParameters: {} },
-        this._request.bind(this)
-      ).catch((err) => ({
-        status: 'error',
-        message: `Error in Secrets Summary: ${JSON.stringify(err.message ?? err)}`,
-      })),
-      processSecretsEvents(
-        { refId: 'test', endpoint: 'secrets/events', queryParameters: {} },
-        testTimeRange,
-        this._request.bind(this)
-      ).catch((err) => ({
-        status: 'error',
-        message: `Error in Secrets Events: ${JSON.stringify(err.message ?? err)}`,
-      })),
-    ];
-
-    const results = await Promise.allSettled(promises);
-    const err: string[] = [];
-
-    results.forEach((result) => {
-      if (result.status === 'rejected') {
-        if (isFetchError(result.reason)) {
-          err.push(`Fetch error: ${result.reason.statusText}`);
-        } else {
-          err.push(result.reason);
-        }
-      } else if (result.status === 'fulfilled' && 'status' in result.value && result.value.status === 'error') {
-        err.push(result.value.message);
-      }
-    });
-
-    if (err.length > 0) {
-      console.error('Test failed', err.join('\n'));
+    try {
+      await Promise.all([this.getOwners(), this.getRepositories()]);
+    } catch (error) {
       return {
-        status: 'error',
-        message: err.join('\n'),
+        status: 'success',
+        message: `Connected to Nullify. Findings and events work, but the repository and owner lists do not: ${errorMessage(error)}`,
       };
     }
 
-    console.log('Tests completed - all tests passed');
-
     return {
       status: 'success',
-      message: 'All tests passed',
+      message: 'Connected to Nullify. Findings, events, repositories and owners are readable.',
     };
   }
 }

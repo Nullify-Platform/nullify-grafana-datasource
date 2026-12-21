@@ -1,41 +1,23 @@
-import React, { useEffect, useState } from 'react';
-import { NullifyVariableQuery, NullifyVariableQueryType } from '../types';
-import { SelectableValue } from '@grafana/data';
-import { Field, Select } from '@grafana/ui';
+import { QueryEditorProps } from '@grafana/data';
+import { Combobox, Field } from '@grafana/ui';
+import React from 'react';
+import type { NullifyDataSource } from '../datasource';
+import { NullifyDataSourceOptions, NullifyQuery, NullifyVariableQuery, NullifyVariableQueryType } from '../types';
 
-interface VariableQueryProps {
-  query: NullifyVariableQuery;
-  onChange: (query: NullifyVariableQuery, definition: string) => void;
-}
+type Props = QueryEditorProps<NullifyDataSource, NullifyQuery, NullifyDataSourceOptions, NullifyVariableQuery>;
 
-export const VariableQueryEditor = ({ onChange, query }: VariableQueryProps) => {
-  const queryTypeToSelectableValue = (
-    queryType: NullifyVariableQueryType
-  ): SelectableValue<NullifyVariableQueryType> => {
-    return { label: queryType, value: queryType };
-  };
+const OPTIONS = Object.values(NullifyVariableQueryType).map((value) => ({ label: value, value }));
 
-  const variableOptions: Array<SelectableValue<NullifyVariableQueryType>> =
-    Object.values(NullifyVariableQueryType).map(queryTypeToSelectableValue);
-
-  const [variableSelection, setVariableSelection] = useState<SelectableValue<NullifyVariableQueryType> | null>(
-    queryTypeToSelectableValue(query.queryType)
-  );
-
+export function VariableQueryEditor({ query, onChange }: Props) {
   return (
-    <>
-      <Field label="Query Type" description="Select which type of data this variable should query for">
-        <Select
-          options={variableOptions}
-          value={variableSelection}
-          onChange={(selection) => {
-            setVariableSelection(selection);
-            if (selection.value) {
-              onChange({ queryType: selection.value }, `Nullify ${selection.value} Query`);
-            }
-          }}
-        />
-      </Field>
-    </>
+    <Field label="Query type" description="The values that this variable lists" noMargin>
+      <Combobox
+        id="nullify-variable-query-type"
+        options={OPTIONS}
+        value={query.queryType || null}
+        placeholder="Select a query type"
+        onChange={({ value }) => onChange({ ...query, queryType: value })}
+      />
+    </Field>
   );
-};
+}
