@@ -1,51 +1,77 @@
-<!-- This README file is going to be the one displayed on the Grafana.com website for your plugin. Uncomment and replace the content here before publishing.
+# Nullify data source for Grafana
 
-Remove any remaining comments before publishing as these may be displayed on Grafana.com -->
+Show security findings from [Nullify](https://www.nullify.ai) in Grafana dashboards. Nullify finds vulnerabilities in your code (SAST), your dependencies (SCA) and your secrets. With this data source you can:
 
-# Grafana
+- Show the open findings of each repository, team or severity.
+- Follow how the number of open findings changes over time.
+- Put security data next to the operational data that your teams already use.
 
-Grafana datasource for the Nullify API
-
-<!-- To help maximize the impact of your README and improve usability for users, we propose the following loose structure:
-
-**BEFORE YOU BEGIN**
-- Ensure all links are absolute URLs so that they will work when the README is displayed within Grafana and Grafana.com
-- Be inspired ✨
-  - [grafana-polystat-panel](https://github.com/grafana/grafana-polystat-panel)
-  - [volkovlabs-variable-panel](https://github.com/volkovlabs/volkovlabs-variable-panel)
-
-**ADD SOME BADGES**
-
-Badges convey useful information at a glance for users whether in the Catalog or viewing the source code. You can use the generator on [Shields.io](https://shields.io/badges/dynamic-json-badge) together with the Grafana.com API
-to create dynamic badges that update automatically when you publish a new version to the marketplace.
-
-- For the logo field use 'grafana'.
-- Examples (label: query)
-  - Downloads: $.downloads
-  - Catalog Version: $.version
-  - Grafana Dependency: $.grafanaDependency
-  - Signature Type: $.versionSignatureType
-
-Full example: ![Dynamic JSON Badge](https://img.shields.io/badge/dynamic/json?logo=grafana&query=$.version&url=https://grafana.com/api/plugins/grafana-polystat-panel&label=Marketplace&prefix=v&color=F47A20)
-
-Consider other [badges](https://shields.io/badges) as you feel appropriate for your project.
-
-## Overview / Introduction
-Provide one or more paragraphs as an introduction to your plugin to help users understand why they should use it.
-
-Consider including screenshots:
-- in [plugin.json](https://grafana.com/developers/plugin-tools/reference-plugin-json#info) include them as relative links.
-- in the README ensure they are absolute URLs.
+![Security overview dashboard with sample data](https://raw.githubusercontent.com/Nullify-Platform/nullify-grafana-datasource/main/src/img/screenshots/dashboard.png)
 
 ## Requirements
-List any requirements or dependencies they may need to run the plugin.
 
-## Getting Started
-Provide a quick start on how to configure and use the plugin.
+- Grafana 12.3 or later.
+- A Nullify account that is connected to a GitHub organization. Organizations on GitLab, Bitbucket and Azure DevOps are not supported yet.
+- A Nullify API token. An administrator of your Nullify account can create one.
 
-## Documentation
-If your project has dedicated documentation available for users, provide links here. For help in following Grafana's style recommendations for technical documentation, refer to our [Writer's Toolkit](https://grafana.com/docs/writers-toolkit/).
+## Create an API token
 
-## Contributing
-Do you want folks to contribute to the plugin or provide feedback through specific means? If so, tell them how!
--->
+1. In Nullify, open **Settings > Access > API access** and select **Generate token**.
+2. For **Access level**, select **Read-only**.
+3. Turn on **Limit permissions** and keep only these permissions:
+
+   | Permission     | Used for                                                            |
+   | -------------- | ------------------------------------------------------------------- |
+   | `finding:list` | The findings queries                                                |
+   | `finding:read` | The events queries                                                  |
+   | `config:read`  | The lists of repositories and owners in the editor and in variables |
+
+   You can leave out `config:read`. You then type repository IDs and owner names instead of selecting them.
+
+4. Copy the token. Nullify shows it only once. Tokens expire, so make a note to replace the token before its expiry date.
+
+See the [Nullify authentication documentation](https://docs.nullify.ai/api-reference/api-reference/authentication) for more about tokens.
+
+## Configure the data source
+
+| Setting             | Value                                                                                                                                  |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| **API host URL**    | The address of your Nullify API, for example `https://api.YOUR_NULLIFY_ID.nullify.ai`, without a slash at the end                      |
+| **GitHub owner ID** | The numeric ID of your GitHub organization. It is the `id` value at `https://api.github.com/orgs/YOUR_ORGANIZATION`                    |
+| **API token**       | The token that you created. Grafana stores it encrypted and adds it to requests on the server, so it is never sent back to the browser |
+
+Select **Save & test**. The test reads from each Nullify endpoint that the queries use, and tells you which permission is missing if one fails.
+
+The data source only reads data. Grafana accepts only the read requests that the queries need, so a dashboard user cannot use the token for other Nullify operations.
+
+## Query data
+
+Select a **Data type**, then filter by repository, by owner, or by the other fields that the data type has.
+
+| Data type            | One row for each                                      | Uses the dashboard time range |
+| -------------------- | ----------------------------------------------------- | ----------------------------- |
+| **SAST findings**    | Open code finding                                     | No, shows the current state   |
+| **SCA findings**     | CVE in an open dependency finding                     | No, shows the current state   |
+| **Secrets findings** | Open exposed credential, without the credential value | No, shows the current state   |
+| **SAST events**      | Change to a code finding, or branch summary           | Yes                           |
+| **SCA events**       | Change to a dependency finding, or branch summary     | Yes                           |
+| **Secrets events**   | Change to an exposed credential                       | Yes                           |
+
+To chart open findings over time, query SAST events or SCA events with the **New branch summary** event type. Each summary has the number of open findings for each severity.
+
+One query reads at most 5,000 findings or events. The panel shows a warning when there are more. Use a shorter time range or a filter to see the rest.
+
+Alerting is not supported.
+
+## Dashboard variables
+
+Add a variable of the type **Query**, select the Nullify data source, and select **Repository** or **Owner**. You can then use the variable, for example `$repository`, in the filters of a query. For a variable with an **All** option, set the custom all value to `*`.
+
+## Example dashboard
+
+Import the [example dashboard](https://github.com/Nullify-Platform/nullify-grafana-datasource/blob/main/provisioning/dashboards/nullify-overview.json) to start with charts for all data types.
+
+## Get help
+
+- Report a problem or ask for a feature in [GitHub issues](https://github.com/Nullify-Platform/nullify-grafana-datasource/issues).
+- Contact Nullify support at [support@nullify.ai](mailto:support@nullify.ai).
