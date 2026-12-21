@@ -1,0 +1,1304 @@
+{
+  "uid": "nullify-overview",
+  "title": "Nullify security overview",
+  "description": "Open code, dependency and secrets findings, and how they change over time.",
+  "tags": [
+    "nullify",
+    "security"
+  ],
+  "schemaVersion": 41,
+  "version": 1,
+  "editable": true,
+  "graphTooltip": 1,
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "refresh": "",
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "label": "Data source",
+        "type": "datasource",
+        "query": "nullify-grafana-datasource",
+        "current": {},
+        "options": [],
+        "refresh": 1,
+        "hide": 0,
+        "multi": false,
+        "includeAll": false,
+        "regex": ""
+      },
+      {
+        "name": "repository",
+        "label": "Repository",
+        "type": "query",
+        "datasource": {
+          "type": "nullify-grafana-datasource",
+          "uid": "${datasource}"
+        },
+        "query": {
+          "refId": "NullifyVariable",
+          "queryType": "Repository"
+        },
+        "definition": "",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": "*",
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [],
+        "sort": 1,
+        "hide": 0,
+        "regex": ""
+      },
+      {
+        "name": "owner",
+        "label": "Owner",
+        "type": "query",
+        "datasource": {
+          "type": "nullify-grafana-datasource",
+          "uid": "${datasource}"
+        },
+        "query": {
+          "refId": "NullifyVariable",
+          "queryType": "Owner"
+        },
+        "definition": "",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": "*",
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [],
+        "sort": 1,
+        "hide": 0,
+        "regex": ""
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "links": [],
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Critical code findings",
+      "description": "",
+      "datasource": {
+        "type": "nullify-grafana-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nullify-grafana-datasource",
+            "uid": "${datasource}"
+          },
+          "endpoint": "sast/summary",
+          "queryParameters": {
+            "githubRepositoryIdsOrQueries": [
+              "$repository"
+            ],
+            "ownerNamesOrQueries": [
+              "$owner"
+            ],
+            "severity": "CRITICAL"
+          }
+        }
+      ],
+      "transformations": [],
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "count"
+          ],
+          "fields": "/^id$/",
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "dark-red"
+          },
+          "noValue": "0",
+          "unit": "none"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "High code findings",
+      "description": "",
+      "datasource": {
+        "type": "nullify-grafana-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nullify-grafana-datasource",
+            "uid": "${datasource}"
+          },
+          "endpoint": "sast/summary",
+          "queryParameters": {
+            "githubRepositoryIdsOrQueries": [
+              "$repository"
+            ],
+            "ownerNamesOrQueries": [
+              "$owner"
+            ],
+            "severity": "HIGH"
+          }
+        }
+      ],
+      "transformations": [],
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "count"
+          ],
+          "fields": "/^id$/",
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "red"
+          },
+          "noValue": "0",
+          "unit": "none"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Medium code findings",
+      "description": "",
+      "datasource": {
+        "type": "nullify-grafana-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nullify-grafana-datasource",
+            "uid": "${datasource}"
+          },
+          "endpoint": "sast/summary",
+          "queryParameters": {
+            "githubRepositoryIdsOrQueries": [
+              "$repository"
+            ],
+            "ownerNamesOrQueries": [
+              "$owner"
+            ],
+            "severity": "MEDIUM"
+          }
+        }
+      ],
+      "transformations": [],
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "count"
+          ],
+          "fields": "/^id$/",
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          },
+          "noValue": "0",
+          "unit": "none"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Low code findings",
+      "description": "",
+      "datasource": {
+        "type": "nullify-grafana-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nullify-grafana-datasource",
+            "uid": "${datasource}"
+          },
+          "endpoint": "sast/summary",
+          "queryParameters": {
+            "githubRepositoryIdsOrQueries": [
+              "$repository"
+            ],
+            "ownerNamesOrQueries": [
+              "$owner"
+            ],
+            "severity": "LOW"
+          }
+        }
+      ],
+      "transformations": [],
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "count"
+          ],
+          "fields": "/^id$/",
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "yellow"
+          },
+          "noValue": "0",
+          "unit": "none"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Dependency CVEs",
+      "description": "Counts each CVE once for each affected package and repository.",
+      "datasource": {
+        "type": "nullify-grafana-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nullify-grafana-datasource",
+            "uid": "${datasource}"
+          },
+          "endpoint": "sca/summary",
+          "queryParameters": {
+            "githubRepositoryIdsOrQueries": [
+              "$repository"
+            ],
+            "ownerNamesOrQueries": [
+              "$owner"
+            ]
+          }
+        }
+      ],
+      "transformations": [],
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "count"
+          ],
+          "fields": "/^vulnerabilityCveId$/",
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "noValue": "0",
+          "unit": "none"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Exposed secrets",
+      "description": "",
+      "datasource": {
+        "type": "nullify-grafana-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nullify-grafana-datasource",
+            "uid": "${datasource}"
+          },
+          "endpoint": "secrets/summary",
+          "queryParameters": {
+            "githubRepositoryIdsOrQueries": [
+              "$repository"
+            ],
+            "ownerNamesOrQueries": [
+              "$owner"
+            ]
+          }
+        }
+      ],
+      "transformations": [],
+      "options": {
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "count"
+          ],
+          "fields": "/^id$/",
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          },
+          "noValue": "0",
+          "unit": "none"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Open code findings by repository",
+      "description": "",
+      "datasource": {
+        "type": "nullify-grafana-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nullify-grafana-datasource",
+            "uid": "${datasource}"
+          },
+          "endpoint": "sast/events",
+          "queryParameters": {
+            "githubRepositoryIdsOrQueries": [
+              "$repository"
+            ],
+            "ownerNamesOrQueries": [
+              "$owner"
+            ],
+            "eventTypes": [
+              "sast-new-branch-summary"
+            ]
+          }
+        }
+      ],
+      "transformations": [
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "reduceRow",
+            "reduce": {
+              "reducer": "sum",
+              "include": [
+                "numCritical",
+                "numHigh",
+                "numMedium",
+                "numLow",
+                "numUnknown"
+              ]
+            },
+            "alias": "Open findings"
+          }
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "time",
+                "repository",
+                "Open findings"
+              ]
+            }
+          }
+        },
+        {
+          "id": "partitionByValues",
+          "options": {
+            "fields": [
+              "repository"
+            ],
+            "keepFields": false,
+            "naming": {
+              "asLabels": false
+            }
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "decimals": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "spanNulls": true,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Open dependency vulnerabilities by repository",
+      "description": "",
+      "datasource": {
+        "type": "nullify-grafana-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nullify-grafana-datasource",
+            "uid": "${datasource}"
+          },
+          "endpoint": "sca/events",
+          "queryParameters": {
+            "githubRepositoryIdsOrQueries": [
+              "$repository"
+            ],
+            "ownerNamesOrQueries": [
+              "$owner"
+            ],
+            "eventTypes": [
+              "sca-new-branch-summary"
+            ]
+          }
+        }
+      ],
+      "transformations": [
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "reduceRow",
+            "reduce": {
+              "reducer": "sum",
+              "include": [
+                "numCritical",
+                "numHigh",
+                "numMedium",
+                "numLow",
+                "numUnknown"
+              ]
+            },
+            "alias": "Open findings"
+          }
+        },
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "time",
+                "repository",
+                "Open findings"
+              ]
+            }
+          }
+        },
+        {
+          "id": "partitionByValues",
+          "options": {
+            "fields": [
+              "repository"
+            ],
+            "keepFields": false,
+            "naming": {
+              "asLabels": false
+            }
+          }
+        }
+      ],
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "decimals": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "spanNulls": true,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 9,
+      "type": "barchart",
+      "title": "Code findings by language and severity",
+      "description": "",
+      "datasource": {
+        "type": "nullify-grafana-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nullify-grafana-datasource",
+            "uid": "${datasource}"
+          },
+          "endpoint": "sast/summary",
+          "queryParameters": {
+            "githubRepositoryIdsOrQueries": [
+              "$repository"
+            ],
+            "ownerNamesOrQueries": [
+              "$owner"
+            ]
+          }
+        }
+      ],
+      "transformations": [
+        {
+          "id": "groupBy",
+          "options": {
+            "fields": {
+              "id": {
+                "aggregations": [
+                  "count"
+                ],
+                "operation": "aggregate"
+              },
+              "language": {
+                "aggregations": [],
+                "operation": "groupby"
+              },
+              "formatted_severity": {
+                "aggregations": [],
+                "operation": "groupby"
+              }
+            }
+          }
+        },
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "rowField": "language",
+            "columnField": "formatted_severity",
+            "valueField": "id (count)",
+            "emptyValue": "zero"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "language\\formatted_severity": "Language"
+            },
+            "excludeByName": {},
+            "indexByName": {
+              "language\\formatted_severity": 0,
+              "S1 - CRITICAL": 1,
+              "S2 - HIGH": 2,
+              "S3 - MEDIUM": 3,
+              "S4 - LOW": 4
+            }
+          }
+        }
+      ],
+      "options": {
+        "stacking": "normal",
+        "orientation": "vertical",
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "showValue": "never",
+        "barWidth": 0.7,
+        "groupWidth": 0.7,
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "decimals": 0,
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^(S\\d - )?CRITICAL$/"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-red"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "Critical"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^(S\\d - )?HIGH$/"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "High"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^(S\\d - )?MEDIUM$/"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "Medium"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^(S\\d - )?LOW$/"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "Low"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 10,
+      "type": "barchart",
+      "title": "Code findings by weakness",
+      "description": "",
+      "datasource": {
+        "type": "nullify-grafana-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 12,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nullify-grafana-datasource",
+            "uid": "${datasource}"
+          },
+          "endpoint": "sast/summary",
+          "queryParameters": {
+            "githubRepositoryIdsOrQueries": [
+              "$repository"
+            ],
+            "ownerNamesOrQueries": [
+              "$owner"
+            ]
+          }
+        }
+      ],
+      "transformations": [
+        {
+          "id": "groupBy",
+          "options": {
+            "fields": {
+              "id": {
+                "aggregations": [
+                  "count"
+                ],
+                "operation": "aggregate"
+              },
+              "cwe": {
+                "aggregations": [],
+                "operation": "groupby"
+              },
+              "formatted_severity": {
+                "aggregations": [],
+                "operation": "groupby"
+              }
+            }
+          }
+        },
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "rowField": "cwe",
+            "columnField": "formatted_severity",
+            "valueField": "id (count)",
+            "emptyValue": "zero"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "cwe\\formatted_severity": "Weakness"
+            },
+            "excludeByName": {},
+            "indexByName": {
+              "cwe\\formatted_severity": 0,
+              "S1 - CRITICAL": 1,
+              "S2 - HIGH": 2,
+              "S3 - MEDIUM": 3,
+              "S4 - LOW": 4
+            }
+          }
+        }
+      ],
+      "options": {
+        "stacking": "normal",
+        "orientation": "vertical",
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "showValue": "never",
+        "barWidth": 0.7,
+        "groupWidth": 0.7,
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "decimals": 0,
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^(S\\d - )?CRITICAL$/"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-red"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "Critical"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^(S\\d - )?HIGH$/"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "High"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^(S\\d - )?MEDIUM$/"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "Medium"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^(S\\d - )?LOW$/"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "Low"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 11,
+      "type": "barchart",
+      "title": "Secrets by type and repository",
+      "description": "",
+      "datasource": {
+        "type": "nullify-grafana-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 12,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nullify-grafana-datasource",
+            "uid": "${datasource}"
+          },
+          "endpoint": "secrets/summary",
+          "queryParameters": {
+            "githubRepositoryIdsOrQueries": [
+              "$repository"
+            ],
+            "ownerNamesOrQueries": [
+              "$owner"
+            ]
+          }
+        }
+      ],
+      "transformations": [
+        {
+          "id": "groupBy",
+          "options": {
+            "fields": {
+              "id": {
+                "aggregations": [
+                  "count"
+                ],
+                "operation": "aggregate"
+              },
+              "secretType": {
+                "aggregations": [],
+                "operation": "groupby"
+              },
+              "repository": {
+                "aggregations": [],
+                "operation": "groupby"
+              }
+            }
+          }
+        },
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "rowField": "secretType",
+            "columnField": "repository",
+            "valueField": "id (count)",
+            "emptyValue": "zero"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "secretType\\repository": "Secret type"
+            },
+            "excludeByName": {},
+            "indexByName": {}
+          }
+        }
+      ],
+      "options": {
+        "stacking": "normal",
+        "orientation": "vertical",
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "showValue": "never",
+        "barWidth": 0.7,
+        "groupWidth": 0.7,
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "decimals": 0,
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 12,
+      "type": "table",
+      "title": "Vulnerable dependencies",
+      "description": "",
+      "datasource": {
+        "type": "nullify-grafana-datasource",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "nullify-grafana-datasource",
+            "uid": "${datasource}"
+          },
+          "endpoint": "sca/summary",
+          "queryParameters": {
+            "githubRepositoryIdsOrQueries": [
+              "$repository"
+            ],
+            "ownerNamesOrQueries": [
+              "$owner"
+            ]
+          }
+        }
+      ],
+      "transformations": [
+        {
+          "id": "filterFieldsByName",
+          "options": {
+            "include": {
+              "names": [
+                "package",
+                "version",
+                "suggestedVersion",
+                "vulnerabilityCveId",
+                "maxSeverity",
+                "repository",
+                "owners"
+              ]
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "package": "Package",
+              "version": "Version",
+              "suggestedVersion": "Fixed in",
+              "vulnerabilityCveId": "CVE",
+              "maxSeverity": "Severity",
+              "repository": "Repository",
+              "owners": "Owners"
+            },
+            "excludeByName": {},
+            "indexByName": {
+              "maxSeverity": 0,
+              "package": 1,
+              "vulnerabilityCveId": 2,
+              "version": 3,
+              "suggestedVersion": 4,
+              "repository": 5,
+              "owners": 6
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Severity"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "CRITICAL": {
+                        "color": "dark-red",
+                        "index": 0
+                      },
+                      "HIGH": {
+                        "color": "red",
+                        "index": 1
+                      },
+                      "MEDIUM": {
+                        "color": "orange",
+                        "index": 2
+                      },
+                      "LOW": {
+                        "color": "yellow",
+                        "index": 3
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Fixed in"
+            },
+            "properties": [
+              {
+                "id": "noValue",
+                "value": "No fix yet"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
