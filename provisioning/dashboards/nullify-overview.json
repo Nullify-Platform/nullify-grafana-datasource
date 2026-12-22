@@ -1,11 +1,8 @@
 {
   "uid": "nullify-overview",
   "title": "Nullify security overview",
-  "description": "Open code, dependency and secrets findings, and how they change over time.",
-  "tags": [
-    "nullify",
-    "security"
-  ],
+  "description": "Open code, dependency and secrets findings, and how code findings change over time.",
+  "tags": ["nullify", "security"],
   "schemaVersion": 41,
   "version": 1,
   "editable": true,
@@ -49,12 +46,8 @@
         "includeAll": true,
         "allValue": "*",
         "current": {
-          "text": [
-            "All"
-          ],
-          "value": [
-            "$__all"
-          ]
+          "text": ["All"],
+          "value": ["$__all"]
         },
         "options": [],
         "sort": 1,
@@ -79,12 +72,8 @@
         "includeAll": true,
         "allValue": "*",
         "current": {
-          "text": [
-            "All"
-          ],
-          "value": [
-            "$__all"
-          ]
+          "text": ["All"],
+          "value": ["$__all"]
         },
         "options": [],
         "sort": 1,
@@ -122,12 +111,8 @@
           },
           "endpoint": "sast/summary",
           "queryParameters": {
-            "githubRepositoryIdsOrQueries": [
-              "$repository"
-            ],
-            "ownerNamesOrQueries": [
-              "$owner"
-            ],
+            "githubRepositoryIdsOrQueries": ["$repository"],
+            "ownerNamesOrQueries": ["$owner"],
             "severity": "CRITICAL"
           }
         }
@@ -139,9 +124,7 @@
         "textMode": "value",
         "justifyMode": "center",
         "reduceOptions": {
-          "calcs": [
-            "count"
-          ],
+          "calcs": ["count"],
           "fields": "/^id$/",
           "values": false
         }
@@ -182,12 +165,8 @@
           },
           "endpoint": "sast/summary",
           "queryParameters": {
-            "githubRepositoryIdsOrQueries": [
-              "$repository"
-            ],
-            "ownerNamesOrQueries": [
-              "$owner"
-            ],
+            "githubRepositoryIdsOrQueries": ["$repository"],
+            "ownerNamesOrQueries": ["$owner"],
             "severity": "HIGH"
           }
         }
@@ -199,9 +178,7 @@
         "textMode": "value",
         "justifyMode": "center",
         "reduceOptions": {
-          "calcs": [
-            "count"
-          ],
+          "calcs": ["count"],
           "fields": "/^id$/",
           "values": false
         }
@@ -242,12 +219,8 @@
           },
           "endpoint": "sast/summary",
           "queryParameters": {
-            "githubRepositoryIdsOrQueries": [
-              "$repository"
-            ],
-            "ownerNamesOrQueries": [
-              "$owner"
-            ],
+            "githubRepositoryIdsOrQueries": ["$repository"],
+            "ownerNamesOrQueries": ["$owner"],
             "severity": "MEDIUM"
           }
         }
@@ -259,9 +232,7 @@
         "textMode": "value",
         "justifyMode": "center",
         "reduceOptions": {
-          "calcs": [
-            "count"
-          ],
+          "calcs": ["count"],
           "fields": "/^id$/",
           "values": false
         }
@@ -302,12 +273,8 @@
           },
           "endpoint": "sast/summary",
           "queryParameters": {
-            "githubRepositoryIdsOrQueries": [
-              "$repository"
-            ],
-            "ownerNamesOrQueries": [
-              "$owner"
-            ],
+            "githubRepositoryIdsOrQueries": ["$repository"],
+            "ownerNamesOrQueries": ["$owner"],
             "severity": "LOW"
           }
         }
@@ -319,9 +286,7 @@
         "textMode": "value",
         "justifyMode": "center",
         "reduceOptions": {
-          "calcs": [
-            "count"
-          ],
+          "calcs": ["count"],
           "fields": "/^id$/",
           "values": false
         }
@@ -362,12 +327,8 @@
           },
           "endpoint": "sca/summary",
           "queryParameters": {
-            "githubRepositoryIdsOrQueries": [
-              "$repository"
-            ],
-            "ownerNamesOrQueries": [
-              "$owner"
-            ]
+            "githubRepositoryIdsOrQueries": ["$repository"],
+            "ownerNamesOrQueries": ["$owner"]
           }
         }
       ],
@@ -378,9 +339,7 @@
         "textMode": "value",
         "justifyMode": "center",
         "reduceOptions": {
-          "calcs": [
-            "count"
-          ],
+          "calcs": ["count"],
           "fields": "/^vulnerabilityCveId$/",
           "values": false
         }
@@ -421,12 +380,9 @@
           },
           "endpoint": "secrets/summary",
           "queryParameters": {
-            "githubRepositoryIdsOrQueries": [
-              "$repository"
-            ],
-            "ownerNamesOrQueries": [
-              "$owner"
-            ]
+            "githubRepositoryIdsOrQueries": ["$repository"],
+            "ownerNamesOrQueries": ["$owner"],
+            "isAllowlisted": false
           }
         }
       ],
@@ -437,9 +393,7 @@
         "textMode": "value",
         "justifyMode": "center",
         "reduceOptions": {
-          "calcs": [
-            "count"
-          ],
+          "calcs": ["count"],
           "fields": "/^id$/",
           "values": false
         }
@@ -459,7 +413,7 @@
     {
       "id": 7,
       "type": "timeseries",
-      "title": "Open code findings by repository",
+      "title": "Open code findings by repository and branch",
       "description": "",
       "datasource": {
         "type": "nullify-grafana-datasource",
@@ -480,15 +434,9 @@
           },
           "endpoint": "sast/events",
           "queryParameters": {
-            "githubRepositoryIdsOrQueries": [
-              "$repository"
-            ],
-            "ownerNamesOrQueries": [
-              "$owner"
-            ],
-            "eventTypes": [
-              "sast-new-branch-summary"
-            ]
+            "githubRepositoryIdsOrQueries": ["$repository"],
+            "ownerNamesOrQueries": ["$owner"],
+            "eventTypes": ["sast-new-branch-summary"]
           }
         }
       ],
@@ -499,13 +447,7 @@
             "mode": "reduceRow",
             "reduce": {
               "reducer": "sum",
-              "include": [
-                "numCritical",
-                "numHigh",
-                "numMedium",
-                "numLow",
-                "numUnknown"
-              ]
+              "include": ["numCritical", "numHigh", "numMedium", "numLow", "numUnknown"]
             },
             "alias": "Open findings"
           }
@@ -514,23 +456,17 @@
           "id": "filterFieldsByName",
           "options": {
             "include": {
-              "names": [
-                "time",
-                "repository",
-                "Open findings"
-              ]
+              "names": ["time", "repository", "branch", "Open findings"]
             }
           }
         },
         {
           "id": "partitionByValues",
           "options": {
-            "fields": [
-              "repository"
-            ],
+            "fields": ["repository", "branch"],
             "keepFields": false,
             "naming": {
-              "asLabels": false
+              "asLabels": true
             }
           }
         }
@@ -559,14 +495,27 @@
             "showPoints": "never"
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "number"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "${__field.labels.repository} (${__field.labels.branch})"
+              }
+            ]
+          }
+        ]
       }
     },
     {
       "id": 8,
-      "type": "timeseries",
-      "title": "Open dependency vulnerabilities by repository",
-      "description": "",
+      "type": "barchart",
+      "title": "Dependency vulnerabilities by repository and severity",
+      "description": "Counts the vulnerabilities of each open dependency finding once.",
       "datasource": {
         "type": "nullify-grafana-datasource",
         "uid": "${datasource}"
@@ -584,64 +533,101 @@
             "type": "nullify-grafana-datasource",
             "uid": "${datasource}"
           },
-          "endpoint": "sca/events",
+          "endpoint": "sca/summary",
           "queryParameters": {
-            "githubRepositoryIdsOrQueries": [
-              "$repository"
-            ],
-            "ownerNamesOrQueries": [
-              "$owner"
-            ],
-            "eventTypes": [
-              "sca-new-branch-summary"
-            ]
+            "githubRepositoryIdsOrQueries": ["$repository"],
+            "ownerNamesOrQueries": ["$owner"]
           }
         }
       ],
       "transformations": [
         {
-          "id": "calculateField",
+          "id": "groupBy",
           "options": {
-            "mode": "reduceRow",
-            "reduce": {
-              "reducer": "sum",
-              "include": [
-                "numCritical",
-                "numHigh",
-                "numMedium",
-                "numLow",
-                "numUnknown"
-              ]
-            },
-            "alias": "Open findings"
-          }
-        },
-        {
-          "id": "filterFieldsByName",
-          "options": {
-            "include": {
-              "names": [
-                "time",
-                "repository",
-                "Open findings"
-              ]
+            "fields": {
+              "id": {
+                "aggregations": [],
+                "operation": "groupby"
+              },
+              "repository": {
+                "aggregations": [],
+                "operation": "groupby"
+              },
+              "numCritical": {
+                "aggregations": ["firstNotNull"],
+                "operation": "aggregate"
+              },
+              "numHigh": {
+                "aggregations": ["firstNotNull"],
+                "operation": "aggregate"
+              },
+              "numMedium": {
+                "aggregations": ["firstNotNull"],
+                "operation": "aggregate"
+              },
+              "numLow": {
+                "aggregations": ["firstNotNull"],
+                "operation": "aggregate"
+              }
             }
           }
         },
         {
-          "id": "partitionByValues",
+          "id": "groupBy",
           "options": {
-            "fields": [
-              "repository"
-            ],
-            "keepFields": false,
-            "naming": {
-              "asLabels": false
+            "fields": {
+              "repository": {
+                "aggregations": [],
+                "operation": "groupby"
+              },
+              "numCritical (firstNotNull)": {
+                "aggregations": ["sum"],
+                "operation": "aggregate"
+              },
+              "numHigh (firstNotNull)": {
+                "aggregations": ["sum"],
+                "operation": "aggregate"
+              },
+              "numMedium (firstNotNull)": {
+                "aggregations": ["sum"],
+                "operation": "aggregate"
+              },
+              "numLow (firstNotNull)": {
+                "aggregations": ["sum"],
+                "operation": "aggregate"
+              }
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "repository": "Repository",
+              "numCritical (firstNotNull) (sum)": "Critical",
+              "numHigh (firstNotNull) (sum)": "High",
+              "numMedium (firstNotNull) (sum)": "Medium",
+              "numLow (firstNotNull) (sum)": "Low"
+            },
+            "excludeByName": {},
+            "indexByName": {
+              "repository": 0,
+              "numCritical (firstNotNull) (sum)": 1,
+              "numHigh (firstNotNull) (sum)": 2,
+              "numMedium (firstNotNull) (sum)": 3,
+              "numLow (firstNotNull) (sum)": 4
             }
           }
         }
       ],
       "options": {
+        "stacking": "normal",
+        "orientation": "vertical",
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "showValue": "never",
+        "barWidth": 0.7,
+        "groupWidth": 0.7,
         "legend": {
           "showLegend": true,
           "displayMode": "list",
@@ -659,13 +645,72 @@
           },
           "decimals": 0,
           "custom": {
-            "lineWidth": 2,
-            "fillOpacity": 8,
-            "spanNulls": true,
-            "showPoints": "never"
+            "fillOpacity": 85,
+            "lineWidth": 0
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Critical"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "High"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Medium"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Low"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          }
+        ]
       }
     },
     {
@@ -692,12 +737,8 @@
           },
           "endpoint": "sast/summary",
           "queryParameters": {
-            "githubRepositoryIdsOrQueries": [
-              "$repository"
-            ],
-            "ownerNamesOrQueries": [
-              "$owner"
-            ]
+            "githubRepositoryIdsOrQueries": ["$repository"],
+            "ownerNamesOrQueries": ["$owner"]
           }
         }
       ],
@@ -707,9 +748,7 @@
           "options": {
             "fields": {
               "id": {
-                "aggregations": [
-                  "count"
-                ],
+                "aggregations": ["count"],
                 "operation": "aggregate"
               },
               "language": {
@@ -882,12 +921,8 @@
           },
           "endpoint": "sast/summary",
           "queryParameters": {
-            "githubRepositoryIdsOrQueries": [
-              "$repository"
-            ],
-            "ownerNamesOrQueries": [
-              "$owner"
-            ]
+            "githubRepositoryIdsOrQueries": ["$repository"],
+            "ownerNamesOrQueries": ["$owner"]
           }
         }
       ],
@@ -897,9 +932,7 @@
           "options": {
             "fields": {
               "id": {
-                "aggregations": [
-                  "count"
-                ],
+                "aggregations": ["count"],
                 "operation": "aggregate"
               },
               "cwe": {
@@ -1072,12 +1105,9 @@
           },
           "endpoint": "secrets/summary",
           "queryParameters": {
-            "githubRepositoryIdsOrQueries": [
-              "$repository"
-            ],
-            "ownerNamesOrQueries": [
-              "$owner"
-            ]
+            "githubRepositoryIdsOrQueries": ["$repository"],
+            "ownerNamesOrQueries": ["$owner"],
+            "isAllowlisted": false
           }
         }
       ],
@@ -1087,9 +1117,7 @@
           "options": {
             "fields": {
               "id": {
-                "aggregations": [
-                  "count"
-                ],
+                "aggregations": ["count"],
                 "operation": "aggregate"
               },
               "secretType": {
@@ -1179,12 +1207,8 @@
           },
           "endpoint": "sca/summary",
           "queryParameters": {
-            "githubRepositoryIdsOrQueries": [
-              "$repository"
-            ],
-            "ownerNamesOrQueries": [
-              "$owner"
-            ]
+            "githubRepositoryIdsOrQueries": ["$repository"],
+            "ownerNamesOrQueries": ["$owner"]
           }
         }
       ],
