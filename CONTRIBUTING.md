@@ -42,7 +42,7 @@ Use [conventional commits](https://www.conventionalcommits.org) for commit messa
 
 1. Set the new version with `npm version --no-git-tag-version <version>`, and add a dated section for it to `CHANGELOG.md`.
 2. Merge the change to `main`, then push a tag with the same version, for example `v1.0.0`.
-3. The release workflow builds and attests the plugin, and creates a draft GitHub release. It also signs the plugin when the repository has the `GRAFANA_ACCESS_POLICY_TOKEN` secret.
+3. The release workflow checks that the tag, the package version and the changelog agree. It then builds, validates and attests the plugin, and creates a draft GitHub release. It also signs the plugin when the repository has the `GRAFANA_ACCESS_POLICY_TOKEN` secret.
 4. Check the draft release, publish it, and submit the link to the zip file and its SHA1 on grafana.com.
 
 The secret is a grafana.com access policy token with the `plugins:write` scope. Grafana accepts signatures for this plugin only after the plugin passes its first review.
