@@ -1,7 +1,9 @@
 import { getBackendSrv } from '@grafana/runtime';
 import { lastValueFrom } from 'rxjs';
 import { z } from 'zod';
+import { NullifyDataSourceOptions } from '../types';
 import { describeRequestError } from './errors';
+import { describeInvalidSettings } from './settings';
 
 export type RequestParams = Record<string, string | number | boolean | string[] | undefined>;
 
@@ -26,14 +28,19 @@ const MAX_PAGES = 50;
 export class NullifyClient {
   constructor(
     private readonly baseUrl: string,
-    private readonly githubOwnerId: string
+    private readonly settings: NullifyDataSourceOptions
   ) {}
 
   async get<Response>(path: string, scope: Scope, schema: z.ZodType<Response>, params: RequestParams = {}) {
+    const invalidSettings = describeInvalidSettings(this.settings);
+    if (invalidSettings) {
+      throw new Error(invalidSettings);
+    }
+
     const response = await lastValueFrom(
       getBackendSrv().fetch<unknown>({
         url: `${this.baseUrl}/${path}`,
-        params: { githubOwnerId: this.githubOwnerId, ...params },
+        params: { githubOwnerId: String(this.settings.githubOwnerId), ...params },
         showErrorAlert: false,
       })
     ).catch((error: unknown) => {

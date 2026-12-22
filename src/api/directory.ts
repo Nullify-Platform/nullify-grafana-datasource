@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { NullifyClient } from './client';
+import { NO_OWNER } from './filters';
 
 const PAGE_SIZE = 500;
 
@@ -42,7 +43,7 @@ export async function listOwners(client: NullifyClient): Promise<OwnerOption[]> 
   const { organization } = await client.get('admin/organization', 'config:read', OrganizationResponseSchema);
 
   return [
-    { label: 'No owner', value: '' },
+    { label: 'No owner', value: NO_OWNER },
     { label: 'All owners', value: '*' },
     ...(organization.teams ?? []).map(({ slug }) => ({
       label: `${organization.slug}/${slug} (Team)`,

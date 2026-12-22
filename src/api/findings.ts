@@ -2,7 +2,7 @@ import { DataFrame, FieldType, ScopedVars } from '@grafana/data';
 import { z } from 'zod';
 import { FindingsEndpoint, NullifyQueryParameters } from '../types';
 import { NullifyClient, PageRequest, RequestParams } from './client';
-import { interpolate, resolveOwnerNames, resolveRepositoryIds } from './filters';
+import { resolveOwnerNames, resolveRepositoryIds, resolveTextValues } from './filters';
 import { Column, FileOwnersSchema, formatOwners, toFrame } from './frames';
 
 const PAGE_SIZE = 100;
@@ -54,7 +54,12 @@ const SecretsFindingSchema = z.object({
   branch: z.string(),
   isDefaultBranch: z.boolean(),
   isAllowlisted: z.boolean(),
+  isResolved: z.boolean(),
+  isArchived: z.boolean(),
+  isFalsePositive: z.boolean(),
   isFixed: z.boolean().optional(),
+  isDuplicate: z.boolean().optional(),
+  lifecycleReason: z.string().optional(),
   fileOwners: FileOwnersSchema,
 });
 type SecretsFinding = z.infer<typeof SecretsFindingSchema>;
@@ -114,12 +119,30 @@ const SECRETS_COLUMNS: Array<Column<SecretsFinding>> = [
   ['owners', FieldType.string, (finding) => formatOwners(finding.fileOwners)],
 ];
 
+type TextFilter = 'severity' | 'package' | 'branch' | 'secretType';
+
 interface FindingsSource<Finding, Row> {
   path: string;
   schema: z.ZodType<Finding>;
   columns: Array<Column<Row>>;
   toRows: (findings: Finding[]) => Row[];
-  params: (parameters: NullifyQueryParameters, scopedVars?: ScopedVars) => RequestParams;
+  params: (parameters: NullifyQueryParameters) => RequestParams;
+  textFilters: TextFilter[];
+}
+
+/**
+ * The API counts an allowlisted secret as resolved, together with secrets that are archived, fixed or dismissed.
+ * This keeps the open secrets, and those that are resolved only because the team accepted them.
+ */
+function isOpenOrAccepted(finding: SecretsFinding): boolean {
+  const isResolvedOtherwise =
+    finding.isArchived ||
+    finding.isFalsePositive ||
+    finding.isFixed ||
+    finding.isDuplicate ||
+    (finding.lifecycleReason ?? 'allowlisted') !== 'allowlisted';
+
+  return !finding.isResolved || (finding.isAllowlisted && !isResolvedOtherwise);
 }
 
 const sast: FindingsSource<SastFinding, SastFinding> = {
@@ -127,10 +150,8 @@ const sast: FindingsSource<SastFinding, SastFinding> = {
   schema: SastFindingSchema,
   columns: SAST_COLUMNS,
   toRows: (findings) => findings,
-  params: (parameters, scopedVars) => ({
-    isResolved: false,
-    severity: interpolate(parameters.severity, scopedVars),
-  }),
+  params: () => ({ isResolved: false }),
+  textFilters: ['severity'],
 };
 
 const sca: FindingsSource<ScaFinding, ScaRow> = {
@@ -143,23 +164,17 @@ const sca: FindingsSource<ScaFinding, ScaRow> = {
         ? finding.vulnerabilitiesCVEIds.map((cveId) => ({ ...finding, cveId }))
         : [finding]
     ),
-  params: (parameters, scopedVars) => ({
-    isResolved: false,
-    package: interpolate(parameters.package, scopedVars),
-  }),
+  params: () => ({ isResolved: false }),
+  textFilters: ['package'],
 };
 
 const secrets: FindingsSource<SecretsFinding, SecretsFinding> = {
   path: 'secrets/credentials/findings',
   schema: SecretsFindingSchema,
   columns: SECRETS_COLUMNS,
-  toRows: (findings) => findings.filter((finding) => !finding.isFixed),
-  params: (parameters, scopedVars) => ({
-    // The API counts an allowlisted secret as resolved, so isResolved=false would hide it.
-    ...(parameters.isAllowlisted ? { isFalsePositive: false } : { isResolved: false }),
-    branch: interpolate(parameters.branch, scopedVars),
-    secretType: interpolate(parameters.secretType, scopedVars),
-  }),
+  toRows: (findings) => findings.filter(isOpenOrAccepted),
+  params: ({ isAllowlisted = true }) => (isAllowlisted ? { isFalsePositive: false } : { isResolved: false }),
+  textFilters: ['branch', 'secretType'],
 };
 
 function pageRequest<Finding, Row>(
@@ -177,6 +192,23 @@ function pageRequest<Finding, Row>(
   };
 }
 
+/** The API accepts one value for each text filter, so several values need one request for each combination. */
+function combineTextFilters(
+  filters: TextFilter[],
+  parameters: NullifyQueryParameters,
+  scopedVars?: ScopedVars
+): RequestParams[] {
+  return filters.reduce<RequestParams[]>(
+    (combinations, filter) => {
+      const values = resolveTextValues(parameters[filter], scopedVars);
+      return values
+        ? combinations.flatMap((combination) => values.map((value) => ({ ...combination, [filter]: value })))
+        : combinations;
+    },
+    [{}]
+  );
+}
+
 async function querySource<Finding, Row>(
   source: FindingsSource<Finding, Row>,
   client: NullifyClient,
@@ -185,20 +217,27 @@ async function querySource<Finding, Row>(
   scopedVars?: ScopedVars
 ): Promise<DataFrame> {
   const params = {
-    ...source.params(parameters, scopedVars),
+    ...source.params(parameters),
     githubRepositoryId: resolveRepositoryIds(parameters.githubRepositoryIdsOrQueries, scopedVars),
     fileOwnerName: resolveOwnerNames(parameters.ownerNamesOrQueries, scopedVars),
   };
 
-  const { items, isTruncated } = await client.getAllPages(pageRequest(source, params, PAGE_SIZE));
+  const findings: Finding[] = [];
+  let isTruncated = false;
+
+  for (const textFilters of combineTextFilters(source.textFilters, parameters, scopedVars)) {
+    const result = await client.getAllPages(pageRequest(source, { ...params, ...textFilters }, PAGE_SIZE));
+    findings.push(...result.items);
+    isTruncated ||= result.isTruncated;
+  }
 
   return toFrame(
     refId,
     source.columns,
-    source.toRows(items),
+    source.toRows(findings),
     isTruncated
-      ? `Only the first ${items.length} findings are shown. Filter by repository or owner to see the rest.`
-      : undefined
+      ? [`Only the first ${findings.length} findings were read. Filter by repository or owner to see the rest.`]
+      : []
   );
 }
 

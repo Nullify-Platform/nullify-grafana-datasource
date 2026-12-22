@@ -28,6 +28,12 @@ const PACKAGES = [
 ];
 const SECRET_TYPES = ['generic-api-key', 'private-key', 'webhook-url'];
 
+const OPEN = { isResolved: false, isAllowlisted: false, isArchived: false };
+const ALLOWLISTED = { isResolved: true, isAllowlisted: true, isArchived: false, lifecycleReason: 'allowlisted' };
+const ARCHIVED = { isResolved: true, isAllowlisted: true, isArchived: true, lifecycleReason: 'archived' };
+const DISMISSED = { isResolved: true, isAllowlisted: false, isArchived: false, lifecycleReason: 'duplicate' };
+const SECRET_STATES = [OPEN, ALLOWLISTED, ARCHIVED, DISMISSED, OPEN, OPEN, OPEN];
+
 const pick = (values, index) => values[index % values.length];
 const range = (length) => Array.from({ length }, (_, index) => index);
 const teamOwner = ({ team }) => [{ name: `${ORGANIZATION}/${team}`, type: 'team' }];
@@ -72,7 +78,7 @@ const scaFindings = REPOSITORIES.flatMap((repository, repositoryIndex) =>
 );
 
 const secretsFindings = REPOSITORIES.flatMap((repository, repositoryIndex) =>
-  range(2 + repositoryIndex).map((index) => ({
+  SECRET_STATES.slice(0, 4 + repositoryIndex).map((state, index) => ({
     id: `secrets-${repository.name}-${index}`,
     secretType: pick(SECRET_TYPES, index),
     filePath: `config/sample-${index}.env`,
@@ -84,13 +90,13 @@ const secretsFindings = REPOSITORIES.flatMap((repository, repositoryIndex) =>
     repositoryId: repository.id,
     branch: 'main',
     isDefaultBranch: true,
-    isAllowlisted: index === 1,
-    isFixed: false,
+    ...state,
+    isFalsePositive: false,
     fileOwners: teamOwner(repository),
   }))
 );
 
-function branchSummaryEvents(product, scale) {
+function branchSummaryEvents(product, scale, index = 0) {
   return REPOSITORIES.flatMap((repository, repositoryIndex) =>
     range(90).map((daysAgo) => {
       const total = Math.round(
@@ -103,10 +109,8 @@ function branchSummaryEvents(product, scale) {
         numLow: Math.round(total * 0.25),
         numUnknown: 0,
       };
-      return event(product, 'new-branch-summary', repository, daysAgo, {
-        ...counts,
-        fileOwners: teamOwner(repository),
-      });
+      const data = { ...counts, fileOwners: teamOwner(repository) };
+      return event(product, 'new-branch-summary', repository, daysAgo, data, index);
     })
   );
 }
@@ -144,7 +148,7 @@ function event(product, type, repository, daysAgo, data, index = 0) {
 const openFindings = (findings) => (query) =>
   findings.filter(
     (finding) =>
-      (query.get('isResolved') !== 'false' || !finding.isAllowlisted) &&
+      (query.get('isResolved') !== 'false' || !finding.isResolved) &&
       (!query.has('severity') || finding.severity === query.get('severity')) &&
       (!query.has('package') || finding.package === query.get('package')) &&
       (!query.has('secretType') || finding.secretType === query.get('secretType')) &&
@@ -167,7 +171,11 @@ const LISTS = {
   ],
   '/sca/events': [
     'events',
-    eventsSince([...branchSummaryEvents('sca', 0.5), ...findingEvents('sca', 'new-finding', scaFindings)]),
+    eventsSince([
+      ...branchSummaryEvents('sca', 0.35, 0),
+      ...branchSummaryEvents('sca', 0.15, 1),
+      ...findingEvents('sca', 'new-finding', scaFindings),
+    ]),
   ],
   '/secrets/events': ['events', eventsSince(findingEvents('secrets', 'new-finding', secretsFindings))],
   '/admin/repositories': [

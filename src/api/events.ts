@@ -2,7 +2,7 @@ import { DataFrame, FieldType, ScopedVars, TimeRange } from '@grafana/data';
 import { z } from 'zod';
 import { EventsEndpoint, NullifyQueryParameters } from '../types';
 import { NullifyClient } from './client';
-import { interpolate, resolveOwnerNames, resolveRepositoryIds } from './filters';
+import { resolveOwnerNames, resolveRepositoryIds, resolveTextValues } from './filters';
 import { Column, FileOwnersSchema, formatOwners, toFrame } from './frames';
 
 const PAGE_SIZE = 100;
@@ -120,15 +120,10 @@ const SECRETS_COLUMNS: Array<Column<NullifyEvent>> = [
   ['finding_isAllowlisted', FieldType.boolean, (event) => event.data?.finding?.isAllowlisted],
 ];
 
-/** Converts event types saved by plugin versions before 1.0, which had no product prefix. */
-export function normalizeEventTypes(endpoint: EventsEndpoint, eventTypes: string[] = []): string[] {
+/** Adds the product prefix that event types saved by plugin versions before 1.0 do not have. */
+export function resolveEventTypes(endpoint: EventsEndpoint, saved: string[] = []): string[] {
   const product = endpoint.split('/')[0];
-  const known = Object.keys(EVENT_TYPES[endpoint]);
-  const prefixed = eventTypes.map((type) => (type.startsWith(`${product}-`) ? type : `${product}-${type}`));
-
-  return [...new Set(prefixed.map((type) => type.replace(/-pull-request-((?:un)?allowlisted)-/, '-$1-')))].filter(
-    (type) => known.includes(type)
-  );
+  return [...new Set(saved.map((type) => (type.startsWith(`${product}-`) ? type : `${product}-${type}`)))];
 }
 
 export async function queryEvents(
@@ -139,8 +134,19 @@ export async function queryEvents(
   range: TimeRange,
   scopedVars?: ScopedVars
 ): Promise<DataFrame> {
-  const selectedTypes = normalizeEventTypes(endpoint, parameters.eventTypes);
-  const branch = interpolate(parameters.branch, scopedVars);
+  const columns = endpoint === 'secrets/events' ? SECRETS_COLUMNS : SUMMARY_COLUMNS;
+  const eventTypes = resolveEventTypes(endpoint, parameters.eventTypes);
+  const available = eventTypes.filter((type) => type in EVENT_TYPES[endpoint]);
+  const unavailable = eventTypes.filter((type) => !available.includes(type));
+  const warnings = unavailable.map(
+    (type) => `Nullify no longer has the event type ${type}. Select other event types in the query.`
+  );
+
+  if (available.length === 0 && unavailable.length > 0) {
+    return toFrame(refId, columns, [], warnings);
+  }
+
+  const branches = resolveTextValues(parameters.branch, scopedVars);
   const isAfterRange = (event: NullifyEvent) => Date.parse(event.time) > range.to.valueOf();
 
   const { items, isTruncated } = await client.getAllPages(
@@ -152,7 +158,7 @@ export async function queryEvents(
       params: {
         githubRepositoryId: resolveRepositoryIds(parameters.githubRepositoryIdsOrQueries, scopedVars),
         fileOwnerName: resolveOwnerNames(parameters.ownerNamesOrQueries, scopedVars),
-        eventType: selectedTypes.length > 0 ? selectedTypes : Object.keys(EVENT_TYPES[endpoint]),
+        eventType: available.length > 0 ? available : Object.keys(EVENT_TYPES[endpoint]),
         fromTime: range.from.toISOString(),
         sort: 'asc',
       },
@@ -161,14 +167,17 @@ export async function queryEvents(
     (page) => page.some(isAfterRange)
   );
 
-  const events = items.filter((event) => !isAfterRange(event) && (!branch || eventBranch(event) === branch));
-
-  return toFrame(
-    refId,
-    endpoint === 'secrets/events' ? SECRETS_COLUMNS : SUMMARY_COLUMNS,
-    events,
-    isTruncated
-      ? `Only the oldest ${items.length} events in this time range were read, up to ${items.at(-1)?.time}. Use a shorter time range, or filter by event type or repository.`
-      : undefined
+  // A page is not in time order when the API filters it by owner.
+  const sorted = [...items].sort((a, b) => Date.parse(a.time) - Date.parse(b.time));
+  const events = sorted.filter(
+    (event) => !isAfterRange(event) && (!branches || branches.includes(eventBranch(event) ?? ''))
   );
+
+  if (isTruncated) {
+    warnings.push(
+      `Only the oldest ${items.length} events in this time range were read, up to ${sorted.at(-1)?.time}. Use a shorter time range, or filter by event type or repository.`
+    );
+  }
+
+  return toFrame(refId, columns, events, warnings);
 }

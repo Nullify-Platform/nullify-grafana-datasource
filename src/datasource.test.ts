@@ -13,12 +13,21 @@ import { NullifyDataSource } from './datasource';
 import { NullifyDataSourceOptions, NullifyQuery, NullifyVariableQueryType } from './types';
 
 const fetchMock = jest.fn();
-const variables: Record<string, string> = { $repository: '1001,1002', $all: '*', $missing: '', $branch: 'main' };
+const variables: Record<string, string | string[]> = {
+  $repository: ['1001', '1002'],
+  $severity: ['HIGH', 'LOW'],
+  $all: '*',
+  $missing: '',
+  $branch: 'main',
+};
 
 jest.mock('@grafana/runtime', () => ({
   ...jest.requireActual('@grafana/runtime'),
   getBackendSrv: () => ({ fetch: fetchMock }),
-  getTemplateSrv: () => ({ replace: (value = '') => variables[value] ?? value }),
+  getTemplateSrv: () => ({
+    replace: (value: string, _scopedVars: unknown, format: (selected: string | string[]) => string) =>
+      value in variables ? format(variables[value]) : value,
+  }),
 }));
 
 const RANGE_START = dateTime('2026-03-01T00:00:00.000Z');
@@ -71,9 +80,14 @@ const SECRETS_FINDING = {
   branch: 'main',
   isDefaultBranch: true,
   isAllowlisted: false,
+  isResolved: false,
+  isArchived: false,
+  isFalsePositive: false,
   match: 'REDACTED-MATCH',
   fileOwners: null,
 };
+
+const ALLOWLISTED_SECRET = { ...SECRETS_FINDING, isAllowlisted: true, isResolved: true };
 
 const GIT_PROVIDER = {
   id: 'GitHub',
@@ -153,22 +167,32 @@ describe('findings queries', () => {
     ],
     [
       'open secrets',
-      { refId: 'A', endpoint: 'secrets/summary', queryParameters: { branch: '$branch', secretType: 'private-key' } },
+      {
+        refId: 'A',
+        endpoint: 'secrets/summary',
+        queryParameters: { branch: '$branch', secretType: 'private-key', isAllowlisted: false },
+      },
       [SECRETS_FINDING],
       '/proxy/secrets/credentials/findings',
       { branch: 'main', secretType: 'private-key', isResolved: false },
       [{ id: 'secrets-1', createdAt: Date.parse('2026-03-01T10:00:00Z'), isDefaultBranch: true }],
     ],
     [
-      'secrets with allowlisted ones, without fixed ones',
-      { refId: 'A', endpoint: 'secrets/summary', queryParameters: { isAllowlisted: true } },
+      'open and allowlisted secrets by default, without the others that are resolved',
+      { refId: 'A', endpoint: 'secrets/summary' },
       [
-        { ...SECRETS_FINDING, isAllowlisted: true },
-        { ...SECRETS_FINDING, id: 'secrets-2', isFixed: true },
+        SECRETS_FINDING,
+        { ...ALLOWLISTED_SECRET, id: 'allowlisted' },
+        { ...ALLOWLISTED_SECRET, id: 'allowlisted-lifecycle', lifecycleReason: 'allowlisted' },
+        { ...ALLOWLISTED_SECRET, id: 'archived', isArchived: true },
+        { ...ALLOWLISTED_SECRET, id: 'fixed', isFixed: true },
+        { ...ALLOWLISTED_SECRET, id: 'duplicate', isDuplicate: true },
+        { ...ALLOWLISTED_SECRET, id: 'rotated', lifecycleReason: 'credential_rotated_or_revoked' },
+        { ...SECRETS_FINDING, id: 'dismissed', isResolved: true, lifecycleReason: 'archived' },
       ],
       '/proxy/secrets/credentials/findings',
       { isFalsePositive: false },
-      [{ id: 'secrets-1', isAllowlisted: true }],
+      [{ id: 'secrets-1' }, { id: 'allowlisted', isAllowlisted: true }, { id: 'allowlisted-lifecycle' }],
     ],
   ])('reads %s', async (_, query, findings, url, params, rows) => {
     respondWith({ findings, nextToken: '' });
@@ -229,27 +253,65 @@ describe('findings queries', () => {
     ['all repositories', { githubRepositoryIdsOrQueries: ['$all'] }, { githubRepositoryId: undefined }],
     ['no selection', { githubRepositoryIdsOrQueries: [], ownerNamesOrQueries: [] }, { githubRepositoryId: undefined }],
     ['all owners', { ownerNamesOrQueries: ['*'] }, { fileOwnerName: undefined }],
-    ['no owner', { ownerNamesOrQueries: [''] }, { fileOwnerName: [''] }],
+    ['no owner, as saved by older versions', { ownerNamesOrQueries: [''] }, { fileOwnerName: [''] }],
+    ['no owner', { ownerNamesOrQueries: ['(no owner)'] }, { fileOwnerName: [''] }],
+    ['every severity', { severity: '$all' }, { severity: undefined }],
   ])('filters by %s', async (_, queryParameters, expected) => {
     respondWith({ findings: [], nextToken: '' });
 
     await createDataSource().query(createRequest({ refId: 'A', endpoint: 'sast/summary', queryParameters }));
 
-    expect(sentParams()[0]).toMatchObject(expected);
+    expect(sentParams()[0]).toEqual({ githubOwnerId: '1000', isResolved: false, limit: 100, ...expected });
   });
 
-  it('refuses a repository variable without a value instead of reading every repository', async () => {
-    const response = await createDataSource().query(
-      createRequest({
+  it.each<[string, NullifyQuery, object[]]>([
+    [
+      'severity',
+      { refId: 'A', endpoint: 'sast/summary', queryParameters: { severity: '$severity' } },
+      [{ severity: 'HIGH' }, { severity: 'LOW' }],
+    ],
+    [
+      'package',
+      { refId: 'A', endpoint: 'sca/summary', queryParameters: { package: '$severity' } },
+      [{ package: 'HIGH' }, { package: 'LOW' }],
+    ],
+    [
+      'branch and secret type',
+      {
         refId: 'A',
-        endpoint: 'sast/summary',
-        queryParameters: { githubRepositoryIdsOrQueries: ['$missing'] },
-      })
+        endpoint: 'secrets/summary',
+        queryParameters: { branch: '$severity', secretType: '$repository' },
+      },
+      [
+        { branch: 'HIGH', secretType: '1001' },
+        { branch: 'HIGH', secretType: '1002' },
+        { branch: 'LOW', secretType: '1001' },
+        { branch: 'LOW', secretType: '1002' },
+      ],
+    ],
+  ])('sends one request for each value of a multi-value %s variable', async (_, query, expected) => {
+    fetchMock.mockReturnValue(of({ status: 200, data: { findings: [], nextToken: '' } }));
+
+    await createDataSource().query(createRequest(query));
+
+    expect(sentParams()).toEqual(expected.map((params) => expect.objectContaining(params)));
+  });
+
+  it.each<[string, NullifyDataSourceOptions, NullifyQuery['queryParameters'], string]>([
+    [
+      'a repository variable without a value',
+      {},
+      { githubRepositoryIdsOrQueries: ['$missing'] },
+      'numeric GitHub repository IDs',
+    ],
+    ['an owner variable without a value', {}, { ownerNamesOrQueries: ['$missing'] }, '"$missing" has no value'],
+    ['an API host URL that ends with a slash', { apiHostUrl: 'https://api.example.com/' }, {}, 'Remove the slash'],
+  ])('refuses %s without a request', async (_, jsonData, queryParameters, message) => {
+    const response = await createDataSource(jsonData).query(
+      createRequest({ refId: 'A', endpoint: 'sast/summary', queryParameters })
     );
 
-    expect(response.errors).toEqual([
-      { refId: 'A', message: expect.stringContaining('numeric GitHub repository IDs') },
-    ]);
+    expect(response.errors).toEqual([{ refId: 'A', message: expect.stringContaining(message) }]);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
@@ -292,6 +354,37 @@ describe('events queries', () => {
         eventType: ['sast-new-branch-summary'],
       }),
       expect.objectContaining({ fromTime: '2026-03-01T00:00:00.000Z', nextToken: 'second' }),
+    ]);
+  });
+
+  it('puts the events of a page in time order', async () => {
+    respondWith({
+      events: [summaryEvent('2', '2026-03-01T02:00:00Z'), summaryEvent('1', '2026-03-01T01:00:00Z')],
+      nextToken: '',
+    });
+
+    const response = await createDataSource().query(createRequest({ refId: 'A', endpoint: 'sca/events' }));
+
+    expect(toRows(response.data[0]).map(({ id }) => id)).toEqual(['1', '2']);
+  });
+
+  it.each<[string, string[], object[]]>([
+    ['only a removed event type', ['new-pull-request-allowlisted-finding'], []],
+    [
+      'a removed and a current event type',
+      ['new-pull-request-allowlisted-finding', 'new-fix'],
+      [expect.objectContaining({ eventType: ['sast-new-fix'] })],
+    ],
+  ])('warns about %s and never widens the filter', async (_, eventTypes, requests) => {
+    fetchMock.mockReturnValue(of({ status: 200, data: { events: [], nextToken: '' } }));
+
+    const response = await createDataSource().query(
+      createRequest({ refId: 'A', endpoint: 'sast/events', queryParameters: { eventTypes } })
+    );
+
+    expect(sentParams()).toEqual(requests);
+    expect(response.data[0].meta.notices).toEqual([
+      { severity: 'warning', text: expect.stringContaining('sast-new-pull-request-allowlisted-finding') },
     ]);
   });
 
@@ -346,7 +439,7 @@ describe('variables', () => {
       NullifyVariableQueryType.Owner,
       { organization: { slug: 'example-org', teams: [{ slug: 'web' }], members: null } },
       [
-        { text: 'No owner', value: '' },
+        { text: 'No owner', value: '(no owner)' },
         { text: 'All owners', value: '*' },
         { text: 'example-org/web (Team)', value: 'example-org/web' },
       ],

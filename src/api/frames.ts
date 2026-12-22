@@ -11,10 +11,15 @@ export function formatOwners(owners: FileOwners): string {
   return owners?.map((owner) => owner.name).join(', ') ?? '';
 }
 
-export function toFrame<Row>(refId: string, columns: Array<Column<Row>>, rows: Row[], warning?: string): DataFrame {
+export function toFrame<Row>(
+  refId: string,
+  columns: Array<Column<Row>>,
+  rows: Row[],
+  warnings: string[] = []
+): DataFrame {
   return createDataFrame({
     refId,
     fields: columns.map(([name, type, value]) => ({ name, type, config: {}, values: rows.map(value) })),
-    meta: warning ? { notices: [{ severity: 'warning', text: warning }] } : undefined,
+    meta: { notices: warnings.map((text) => ({ severity: 'warning', text })) },
   });
 }

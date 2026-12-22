@@ -1,7 +1,8 @@
 import { QueryEditorProps } from '@grafana/data';
 import { Combobox, ComboboxOption, Field, Input, MultiCombobox, Stack, Switch } from '@grafana/ui';
 import React, { useCallback } from 'react';
-import { EVENT_TYPES, normalizeEventTypes } from '../api/events';
+import { EVENT_TYPES, resolveEventTypes } from '../api/events';
+import { NO_OWNER } from '../api/filters';
 import { NullifyDataSource } from '../datasource';
 import {
   EventsEndpoint,
@@ -28,9 +29,17 @@ const ENDPOINT_OPTIONS: Array<ComboboxOption<NullifyEndpoint>> = [
 const SEVERITY_OPTIONS = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'].map((value) => ({ label: value, value }));
 
 const TEXT_FIELDS: Record<TextParameter, { label: string; description: string; placeholder: string }> = {
-  package: { label: 'Package', description: 'Only this package', placeholder: 'lodash' },
-  branch: { label: 'Branch', description: 'Only this branch', placeholder: 'main' },
-  secretType: { label: 'Secret type', description: 'Only this type of secret', placeholder: 'generic-api-key' },
+  package: {
+    label: 'Package',
+    description: 'Only this package. A variable can select several.',
+    placeholder: 'lodash',
+  },
+  branch: { label: 'Branch', description: 'Only this branch. A variable can select several.', placeholder: 'main' },
+  secretType: {
+    label: 'Secret type',
+    description: 'Only this type of secret. A variable can select several.',
+    placeholder: 'generic-api-key',
+  },
 };
 
 const TEXT_PARAMETERS: Record<NullifyEndpoint, TextParameter[]> = {
@@ -100,13 +109,17 @@ export function QueryEditor({ datasource, query, onChange, onRunQuery }: Props) 
             label="Owners"
             description="Only code that these owners maintain. Select owners, or type a username or organization/team."
             placeholder="All owners"
-            values={queryParameters.ownerNamesOrQueries ?? []}
+            values={(queryParameters.ownerNamesOrQueries ?? []).map((name) => name || NO_OWNER)}
             loadOptions={loadOwners}
             onChange={(ownerNamesOrQueries) => setParametersAndRun({ ownerNamesOrQueries })}
           />
 
           {endpoint === 'sast/summary' && (
-            <Field label="Severity" description="Only findings with this severity" noMargin>
+            <Field
+              label="Severity"
+              description="Only findings with this severity. A variable can select several."
+              noMargin
+            >
               <Combobox
                 id={`${refId}-severity`}
                 options={SEVERITY_OPTIONS}
@@ -140,7 +153,7 @@ export function QueryEditor({ datasource, query, onChange, onRunQuery }: Props) 
             <Field label="Include allowlisted secrets" description="Also show secrets that your team accepted" noMargin>
               <Switch
                 id={`${refId}-allowlisted`}
-                value={queryParameters.isAllowlisted ?? false}
+                value={queryParameters.isAllowlisted ?? true}
                 onChange={(event) => setParametersAndRun({ isAllowlisted: event.currentTarget.checked })}
               />
             </Field>
@@ -151,7 +164,7 @@ export function QueryEditor({ datasource, query, onChange, onRunQuery }: Props) 
               <MultiCombobox
                 id={`${refId}-event-types`}
                 options={Object.entries(EVENT_TYPES[endpoint]).map(([value, label]) => ({ label, value }))}
-                value={normalizeEventTypes(endpoint, queryParameters.eventTypes)}
+                value={resolveEventTypes(endpoint, queryParameters.eventTypes)}
                 placeholder="All events"
                 isClearable
                 onChange={(selection) => setParametersAndRun({ eventTypes: selection.map(({ value }) => value) })}

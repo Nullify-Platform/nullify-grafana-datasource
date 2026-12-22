@@ -30,30 +30,12 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function settingsError({ apiHostUrl, githubOwnerId }: NullifyDataSourceOptions): string | undefined {
-  if (!z.url({ protocol: /^https?$/ }).safeParse(apiHostUrl).success) {
-    return 'Enter the API host URL, for example https://api.YOUR_NULLIFY_ID.nullify.ai';
-  }
-
-  if (apiHostUrl?.endsWith('/')) {
-    return 'Remove the slash at the end of the API host URL.';
-  }
-
-  if (!/^[1-9]\d*$/.test(String(githubOwnerId ?? ''))) {
-    return 'Enter the numeric GitHub owner ID of your organization.';
-  }
-
-  return undefined;
-}
-
 export class NullifyDataSource extends DataSourceApi<NullifyQuery, NullifyDataSourceOptions> {
   private readonly client: NullifyClient;
-  private readonly settings: NullifyDataSourceOptions;
 
   constructor(instanceSettings: DataSourceInstanceSettings<NullifyDataSourceOptions>) {
     super(instanceSettings);
-    this.settings = instanceSettings.jsonData;
-    this.client = new NullifyClient(instanceSettings.url ?? '', String(instanceSettings.jsonData.githubOwnerId ?? ''));
+    this.client = new NullifyClient(instanceSettings.url ?? '', instanceSettings.jsonData);
     this.variables = new NullifyVariableSupport(this);
   }
 
@@ -118,11 +100,6 @@ export class NullifyDataSource extends DataSourceApi<NullifyQuery, NullifyDataSo
 
   /** Reads one item from every endpoint that queries use, so a success means that dashboards work. */
   async testDatasource(): Promise<TestDataSourceResponse> {
-    const invalidSettings = settingsError(this.settings);
-    if (invalidSettings) {
-      return { status: 'error', message: invalidSettings };
-    }
-
     const fromTime = dateTime().subtract(1, 'day').toISOString();
     const checks = await Promise.allSettled(
       REQUIRED_ENDPOINTS.map(([path, scope]) =>
