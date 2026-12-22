@@ -1,45 +1,24 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
-    "config:base"
-  ],
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
   "timezone": "Australia/Sydney",
-  "schedule": [
-    "before 9am on monday"
-  ],
-  "ignorePaths": [
-    "data"
-  ],
-  "docker": {
-    "pinDigests": true
-  },
-  "labels": [
-    "patch"
-  ],
+  "schedule": ["before 9am on monday"],
+  "minimumReleaseAge": "7 days",
   "packageRules": [
     {
+      "description": "Everything that the build uses in one pull request",
+      "matchPackageNames": ["*"],
       "groupName": "Dependencies",
-      "groupSlug": "dependencies",
-      "matchUpdateTypes": [
-        "major",
-        "minor",
-        "patch",
-        "digest",
-        "pin",
-        "pinDigest",
-        "lockFileMaintenance"
-      ],
-      "matchPackagePatterns": [
-        "*"
-      ]
+      "groupSlug": "dependencies"
     },
     {
-      "matchUpdateTypes": [
-        "major"
-      ],
-      "matchPackagePatterns": [
-        "node"
-      ],
+      "description": "The npm package has a 100.0.0 version that does not match a Grafana release",
+      "matchPackageNames": ["@grafana/ui"],
+      "allowedVersions": "<100.0.0"
+    },
+    {
+      "matchPackageNames": ["node"],
+      "matchUpdateTypes": ["major"],
       "enabled": false
     }
   ]

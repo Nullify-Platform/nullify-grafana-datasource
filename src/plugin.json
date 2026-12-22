@@ -5,24 +5,133 @@
   "id": "nullify-grafana-datasource",
   "metrics": true,
   "info": {
-    "description": "Grafana datasource for the Nullify API",
+    "description": "Query code, dependency and secrets findings from Nullify. Track open vulnerabilities and security activity across your repositories in Grafana dashboards.",
     "author": {
-      "name": "Nullify"
+      "name": "Nullify",
+      "url": "https://www.nullify.ai"
     },
-    "keywords": ["nullify"],
+    "keywords": ["nullify", "security", "vulnerabilities", "appsec", "sast", "sca", "secrets"],
     "logos": {
-      "small": "img/nullify-icon-logo-classic.svg",
-      "large": "img/nullify-icon-logo-classic.svg"
+      "small": "img/logo.svg",
+      "large": "img/logo.svg"
     },
-    "links": [],
-    "screenshots": [],
+    "links": [
+      {
+        "name": "Documentation",
+        "url": "https://github.com/Nullify-Platform/nullify-grafana-datasource/blob/main/src/README.md"
+      },
+      {
+        "name": "Repository",
+        "url": "https://github.com/Nullify-Platform/nullify-grafana-datasource"
+      },
+      {
+        "name": "Raise an issue",
+        "url": "https://github.com/Nullify-Platform/nullify-grafana-datasource/issues/new"
+      },
+      {
+        "name": "License",
+        "url": "https://github.com/Nullify-Platform/nullify-grafana-datasource/blob/main/LICENSE"
+      }
+    ],
+    "screenshots": [
+      {
+        "name": "Security overview dashboard",
+        "path": "img/screenshots/dashboard.png"
+      },
+      {
+        "name": "Query editor",
+        "path": "img/screenshots/query-editor.png"
+      },
+      {
+        "name": "Data source settings",
+        "path": "img/screenshots/settings.png"
+      }
+    ],
     "version": "%VERSION%",
     "updated": "%TODAY%"
   },
   "routes": [
     {
-      "path": "grafana_proxy",
-      "url": "{{ .JsonData.apiHostUrl }}",
+      "path": "sast/findings",
+      "method": "GET",
+      "url": "{{ .JsonData.apiHostUrl }}/sast/findings",
+      "headers": [
+        {
+          "name": "Authorization",
+          "content": "Bearer {{ .SecureJsonData.apiKey }}"
+        }
+      ]
+    },
+    {
+      "path": "sast/events",
+      "method": "GET",
+      "url": "{{ .JsonData.apiHostUrl }}/sast/events",
+      "headers": [
+        {
+          "name": "Authorization",
+          "content": "Bearer {{ .SecureJsonData.apiKey }}"
+        }
+      ]
+    },
+    {
+      "path": "sca/dependencies/findings",
+      "method": "GET",
+      "url": "{{ .JsonData.apiHostUrl }}/sca/dependencies/findings",
+      "headers": [
+        {
+          "name": "Authorization",
+          "content": "Bearer {{ .SecureJsonData.apiKey }}"
+        }
+      ]
+    },
+    {
+      "path": "sca/events",
+      "method": "GET",
+      "url": "{{ .JsonData.apiHostUrl }}/sca/events",
+      "headers": [
+        {
+          "name": "Authorization",
+          "content": "Bearer {{ .SecureJsonData.apiKey }}"
+        }
+      ]
+    },
+    {
+      "path": "secrets/credentials/findings",
+      "method": "GET",
+      "url": "{{ .JsonData.apiHostUrl }}/secrets/credentials/findings",
+      "headers": [
+        {
+          "name": "Authorization",
+          "content": "Bearer {{ .SecureJsonData.apiKey }}"
+        }
+      ]
+    },
+    {
+      "path": "secrets/events",
+      "method": "GET",
+      "url": "{{ .JsonData.apiHostUrl }}/secrets/events",
+      "headers": [
+        {
+          "name": "Authorization",
+          "content": "Bearer {{ .SecureJsonData.apiKey }}"
+        }
+      ]
+    },
+    {
+      "path": "admin/repositories",
+      "method": "GET",
+      "url": "{{ .JsonData.apiHostUrl }}/admin/repositories",
+      "headers": [
+        {
+          "name": "Authorization",
+          "content": "Bearer {{ .SecureJsonData.apiKey }}"
+        }
+      ]
+    },
+    {
+      "path": "admin/organization",
+      "method": "GET",
+      "url": "{{ .JsonData.apiHostUrl }}/admin/organization",
       "headers": [
         {
           "name": "Authorization",
@@ -32,7 +141,7 @@
     }
   ],
   "dependencies": {
-    "grafanaDependency": ">=10.1.0",
+    "grafanaDependency": ">=12.3.0",
     "plugins": []
   }
 }
